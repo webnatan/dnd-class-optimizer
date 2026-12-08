@@ -38,14 +38,9 @@ export default function LandingPage() {
       {/* --- Floating whisper sigils (very subtle) --- */}
       <WhisperSigils />
 
-      {/* --- Minimal Header: only small sigil logo centered at top --- */}
-      <header className="relative z-10 flex items-center justify-center pt-8">
-        <ArcaneSigil className="h-8 w-8 text-[#D4B483] opacity-70" />
-      </header>
-
       {/* --- HERO --- */}
       <main className="relative z-10">
-        <section className="mx-auto max-w-5xl px-6 sm:px-8 md:px-10 lg:px-12 pt-16 pb-20">
+        <section className="mx-auto max-w-5xl px-6 sm:px-8 md:px-10 lg:px-12 pt-32 pb-20">
           <div className="md:max-w-3xl">
             {/* left margin illuminated line */}
             <div className="mb-6 h-10 w-[2px] bg-gradient-to-b from-[#D4B483] to-transparent opacity-70" />
