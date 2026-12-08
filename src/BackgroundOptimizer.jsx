@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { Link } from "react-router-dom";
 import AbilitySelector from "./components/AbilitySelector.jsx";
 import { BACKGROUNDS } from "./data_backgrounds.js";
 import { CLASS_DATA, classPriority } from "./data_classes.js";
@@ -200,59 +201,61 @@ export default function BackgroundOptimizer() {
   const normalizedMode =
     typeof mode === "string" ? mode.trim().toLowerCase() : "";
 
-  const borderStat = isDark ? "border-slate-600" : "border-gray-300";
-  const panelBg = isDark ? "bg-slate-800" : "bg-gray-50";
-  const mainBg = isDark
-    ? "bg-slate-900 text-slate-200"
-    : "bg-white text-slate-900";
-
+  // Shared class names (colors come from theme tokens, see src/index.css).
+  const panelCls = "p-4 rounded-xl bg-panel/80 border border-line flex flex-col";
+  const headingCls = "font-display text-xl font-semibold text-accent";
   const actionBtn =
-    "px-3 py-1 border rounded bg-slate-700 text-white hover:bg-slate-600 transition";
+    "px-3 py-1 rounded-lg border border-line bg-field text-ink hover:border-accent/70 hover:bg-accent/10 transition";
+  const fieldCls =
+    "border border-line rounded-lg bg-field text-ink focus:outline-none focus:ring-1 focus:ring-accent disabled:opacity-80";
+  const chipCls = (active) =>
+    `px-3 py-1 rounded-full border transition ${
+      active
+        ? "border-accent bg-accent/15 text-ink-strong font-semibold"
+        : "border-line bg-field text-ink hover:border-accent/60"
+    }`;
 
   return (
-    <div
-      className={`min-h-screen flex items-start justify-center p-8 ${
-        isDark ? "bg-slate-900" : "bg-gray-100"
-      }`}
-    >
-      <div className={`w-full max-w-6xl p-6 rounded shadow ${mainBg}`}>
-        <div className="flex items-start justify-between">
+    <div className="app-bg min-h-screen flex items-start justify-center p-4 sm:p-8 text-ink">
+      <div className="w-full max-w-6xl p-6 rounded-2xl border border-line bg-surface/90 shadow-[0_0_0_1px_rgba(212,180,131,0.12)_inset] backdrop-blur-[1px]">
+        <div className="flex items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold mb-2">
+            <Link
+              to="/"
+              className="text-sm text-muted hover:text-accent transition"
+            >
+              ← Back
+            </Link>
+            <h1 className="mt-1 font-display text-3xl sm:text-4xl font-semibold text-ink-strong">
               D&amp;D Class Optimizer
             </h1>
-            <p
-              className={`text-sm mb-4 ${
-                isDark ? "text-slate-300" : "text-slate-600"
-              }`}
-            >
+            <div className="mt-2 h-px w-24 bg-gradient-to-r from-accent to-transparent" />
+            <p className="text-sm mt-3 mb-4 text-muted">
               Use this tool to compare how your rolled stats and background
               bonuses fit every class for early-game play, using the D&amp;D 2024
               rules (5.5e).
             </p>
           </div>
 
-          <div className="ml-4 flex items-center gap-2">
-            <button
-              onClick={() => setTheme("light")}
-              className={`px-3 py-1 rounded-full border ${
-                theme === "light"
-                  ? "bg-white font-bold"
-                  : "bg-slate-700 text-slate-200"
-              }`}
-            >
-              Light
-            </button>
-            <button
-              onClick={() => setTheme("dark")}
-              className={`px-3 py-1 rounded-full border ${
-                theme === "dark"
-                  ? "bg-white text-slate-800 font-bold"
-                  : "bg-slate-700 text-slate-200"
-              }`}
-            >
-              Dark
-            </button>
+          <div
+            className="flex items-center gap-1 p-1 rounded-full border border-line bg-field"
+            role="group"
+            aria-label="Color theme"
+          >
+            {["light", "dark"].map((t) => (
+              <button
+                key={t}
+                onClick={() => setTheme(t)}
+                aria-pressed={theme === t}
+                className={`px-3 py-1 rounded-full text-sm capitalize transition ${
+                  theme === t
+                    ? "bg-accent text-accent-ink font-semibold"
+                    : "text-muted hover:text-ink"
+                }`}
+              >
+                {t}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -263,9 +266,7 @@ export default function BackgroundOptimizer() {
         */}
         <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 items-stretch cols-md-weights">
           {/* Left column: Rules / Rolls / PointBuy / Background */}
-          <div
-            className={`p-4 rounded ${panelBg} flex flex-col border ${borderStat}`}
-          >
+          <div className={panelCls}>
             <AbilitySelector
               mode={mode}
               onSelectMode={selectMode}
@@ -273,37 +274,33 @@ export default function BackgroundOptimizer() {
               setRolls={setRolls}
               selectedClass={selectedClass}
               classPriority={classPriority(selectedClass)}
+              chipCls={chipCls}
+              actionBtn={actionBtn}
             />
 
             {/* Auto Roll / Clear row (hidden if pointbuy) */}
-            {normalizedMode !== "pointbuy" &&
-              (mode === "manual" || mode === "auto" || mode === "standard") && (
-                <div className="mt-1 mb-2">
-                  <div className="flex items-center justify-between mb-1">
-                    <div className="flex items-center gap-2">
-                      <button onClick={rerollAll} className={actionBtn}>
-                        Auto Roll
-                      </button>
-                      <button
-                        onClick={() => {
-                          setRolls(["", "", "", "", "", ""]);
-                          setBreakdowns([null, null, null, null, null, null]);
-                          setMode("manual");
-                        }}
-                        className={actionBtn}
-                      >
-                        Clear
-                      </button>
-                    </div>
-                    <div className="text-sm">&nbsp;</div>
-                  </div>
-                </div>
-              )}
+            {normalizedMode !== "pointbuy" && (
+              <div className="mt-1 mb-3 flex items-center gap-2">
+                <button onClick={rerollAll} className={actionBtn}>
+                  Auto Roll
+                </button>
+                <button
+                  onClick={() => {
+                    setRolls(["", "", "", "", "", ""]);
+                    setBreakdowns([null, null, null, null, null, null]);
+                    setMode("manual");
+                  }}
+                  className={actionBtn}
+                >
+                  Clear
+                </button>
+              </div>
+            )}
 
             {/* Results (hidden when pointbuy is active) */}
             {normalizedMode !== "pointbuy" && (
               <>
-                <h2 className="font-semibold">Results</h2>
+                <h2 className={headingCls}>Results</h2>
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   {rolls.map((r, i) => (
                     <div
@@ -313,44 +310,41 @@ export default function BackgroundOptimizer() {
                       onMouseLeave={() => setHoverIndex(null)}
                     >
                       <input
-                        className={`w-20 p-2 border rounded text-center ${borderStat} ${
-                          isDark
-                            ? "bg-slate-700 text-slate-200"
-                            : "bg-white text-slate-900"
-                        }`}
+                        className={`w-20 p-2 text-center font-mono ${fieldCls}`}
                         value={r}
                         onChange={(e) => updateRoll(i, e.target.value)}
                         disabled={mode === "auto" || mode === "standard"}
+                        aria-label={`Score ${i + 1}`}
                       />
                       {mode !== "standard" && mode !== "pointbuy" && (
                         <button
-                          className="px-2 py-1 border rounded text-xs bg-slate-700 text-white hover:bg-slate-600 transition"
+                          className="px-2 py-1 rounded-lg border border-line bg-field text-xs text-ink hover:border-accent/70 hover:bg-accent/10 transition"
                           onClick={() => rerollIndex(i)}
                         >
                           Roll
                         </button>
                       )}
 
-                      {/* Tooltip breakdown when available and in auto mode */}
+                      {/* Dice breakdown for rolled scores */}
                       {breakdowns[i] && hoverIndex === i && (
-                        <div className="absolute z-20 -top-14 left-0 w-max p-2 bg-slate-700 text-slate-200 border rounded shadow">
-                          <div className="text-xs font-medium">
+                        <div className="absolute z-20 -top-16 left-0 w-max p-2 rounded-lg border border-accent/40 bg-surface text-ink shadow-lg">
+                          <div className="text-xs font-medium text-accent">
                             Roll breakdown
                           </div>
-                          <div className="mt-1 text-sm">
+                          <div className="mt-1 text-sm font-mono">
                             {breakdowns[i].rolls.map((v, idx) => (
                               <span
                                 key={idx}
                                 className={
                                   v === breakdowns[i].dropped
-                                    ? "line-through opacity-80 mr-1"
+                                    ? "line-through opacity-60 mr-1"
                                     : "mr-1"
                                 }
                               >
                                 {v}
                               </span>
                             ))}
-                            <div className="text-xs text-slate-400 mt-1">
+                            <div className="text-xs text-muted mt-1 font-sans">
                               Dropped: {breakdowns[i].dropped}
                             </div>
                           </div>
@@ -363,8 +357,8 @@ export default function BackgroundOptimizer() {
             )}
 
             {/* Background controls */}
-            <div className="mt-4">
-              <h3 className="font-medium">Background</h3>
+            <div className="mt-5">
+              <h2 className={headingCls}>Background</h2>
               <div className="mt-2">
                 <select
                   value={background || ""}
@@ -372,11 +366,8 @@ export default function BackgroundOptimizer() {
                     setBackground(e.target.value || null);
                     setChoices([]);
                   }}
-                  className={`w-full border rounded p-2 ${
-                    isDark
-                      ? "bg-slate-700 text-slate-200"
-                      : "bg-white text-slate-900"
-                  }`}
+                  className={`w-full p-2 ${fieldCls}`}
+                  aria-label="Background"
                 >
                   <option value="">— Choose Background —</option>
                   {Object.keys(BACKGROUNDS).map((k) => (
@@ -393,7 +384,7 @@ export default function BackgroundOptimizer() {
                 </div>
 
                 {background && (
-                  <div className="mt-2">
+                  <div className="mt-3">
                     <div className="text-sm">
                       Mode:
                       <select
@@ -402,14 +393,15 @@ export default function BackgroundOptimizer() {
                           setBgMode(e.target.value);
                           setChoices([]);
                         }}
-                        className="ml-2 border rounded p-1 bg-slate-700 text-slate-200"
+                        className={`ml-2 p-1 ${fieldCls}`}
+                        aria-label="Background bonus mode"
                       >
                         <option value="+2/+1">+2 / +1</option>
                         <option value="+1/+1/+1">+1 / +1 / +1</option>
                       </select>
                     </div>
 
-                    <div className="mt-2 text-sm">
+                    <div className="mt-2 text-sm text-muted">
                       Allowed: {allowed.map((a) => STAT_LABELS[a]).join(", ")}
                     </div>
 
@@ -418,27 +410,15 @@ export default function BackgroundOptimizer() {
                         <button
                           key={s}
                           onClick={() => toggleChoice(s)}
-                          className={`px-3 py-1 border rounded ${
-                            choices.includes(s)
-                              ? isDark
-                                ? "bg-slate-700 text-white"
-                                : "bg-gray-200 text-slate-900"
-                              : ""
-                          }`}
+                          aria-pressed={choices.includes(s)}
+                          className={chipCls(choices.includes(s))}
                         >
                           {STAT_LABELS[s]}
                         </button>
                       ))}
                     </div>
 
-                    <div
-                      className="mt-1 text-xs"
-                      style={{
-                        color: isDark
-                          ? "rgba(203,213,225,0.8)"
-                          : "rgba(75,85,99,0.8)",
-                      }}
-                    >
+                    <div className="mt-2 text-xs text-muted">
                       Selected:{" "}
                       {choices.map((c) => STAT_LABELS[c]).join(", ") || "—"}
                     </div>
@@ -449,38 +429,30 @@ export default function BackgroundOptimizer() {
           </div>
 
           {/* Middle column: Classes */}
-          <div
-            className={`p-4 rounded ${panelBg} h-full flex flex-col border ${borderStat}`}
-          >
-            <h2 className="font-semibold">Classes</h2>
+          <div className={`${panelCls} h-full`}>
+            <h2 className={headingCls}>Classes</h2>
             <div className="mt-3 space-y-2 overflow-auto pr-2 flex-1">
               {!compute.results && (
-                <div
-                  className={`text-sm ${
-                    isDark ? "text-slate-400" : "text-slate-500"
-                  }`}
-                >
-                  {compute.error}
-                </div>
+                <div className="text-sm text-muted">{compute.error}</div>
               )}
               {compute.results &&
-                compute.results.map((r) => (
-                  <div
-                    key={r.className}
-                    onClick={() => setSelectedClass(r.className)}
-                    className={`p-3 rounded border cursor-pointer ${
-                      selectedClass === r.className
-                        ? isDark
-                          ? "bg-slate-700 border-slate-500 text-white"
-                          : "bg-gray-100 border-gray-300"
-                        : isDark
-                        ? "bg-slate-800 border-slate-600"
-                        : "bg-white border-gray-200"
-                    }`}
-                  >
-                    <div className="font-medium">{r.className}</div>
-                  </div>
-                ))}
+                compute.results.map((r) => {
+                  const active = selectedClass === r.className;
+                  return (
+                    <button
+                      key={r.className}
+                      onClick={() => setSelectedClass(r.className)}
+                      aria-pressed={active}
+                      className={`w-full text-left p-3 rounded-lg border transition font-medium ${
+                        active
+                          ? "border-accent bg-accent/15 text-ink-strong"
+                          : "border-line bg-field text-ink hover:border-accent/60"
+                      }`}
+                    >
+                      {r.className}
+                    </button>
+                  );
+                })}
             </div>
           </div>
 
@@ -488,27 +460,17 @@ export default function BackgroundOptimizer() {
               - sm: span 2 cols (below)
               - md+: 1 col (third column)
           */}
-          <div
-            className={`p-4 rounded ${panelBg} border ${borderStat} sm:col-span-2 md:col-span-1`}
-          >
-            <h2 className="font-semibold">Selected class details</h2>
+          <div className={`${panelCls} sm:col-span-2 md:col-span-1`}>
+            <h2 className={headingCls}>Selected class details</h2>
             <div className="mt-3">
               {!selectedClass && (
-                <div
-                  className={`text-sm ${
-                    isDark ? "text-slate-400" : "text-slate-500"
-                  }`}
-                >
+                <div className="text-sm text-muted">
                   Click a class to view its optimized assignment.
                 </div>
               )}
 
               {selectedClass && !compute.results && (
-                <div
-                  className={`text-sm ${
-                    isDark ? "text-slate-400" : "text-slate-500"
-                  }`}
-                >
+                <div className="text-sm text-muted">
                   {selectedClass}: complete the scores to see its assignment.
                 </div>
               )}
@@ -523,21 +485,23 @@ export default function BackgroundOptimizer() {
                   const applied = applyBackgroundToAssign(r.assign);
                   return (
                     <div>
-                      <div className="mb-2 font-semibold">{r.className}</div>
+                      <div className="mb-2 font-display text-2xl font-semibold text-ink-strong">
+                        {r.className}
+                      </div>
                       {/* Mobile: vertical; tablet: 6 across; desktop: vertical again */}
                       <div className="grid grid-cols-1 sm:grid-cols-6 md:grid-cols-1 gap-3">
                         {STAT_KEYS.map((s) => (
                           <div
                             key={s}
-                            className={`p-2 border rounded text-center ${borderStat}`}
+                            className="p-2 rounded-lg border border-line bg-field text-center"
                           >
-                            <div className="text-xs text-slate-400">
+                            <div className="text-xs text-muted">
                               {STAT_LABELS[s]}
                             </div>
-                            <div className="text-xl font-semibold font-mono">
+                            <div className="text-xl font-semibold font-mono text-ink">
                               {applied[s]}
                             </div>
-                            <div className="text-4xl">
+                            <div className="text-3xl font-semibold tabular-nums text-accent">
                               {modifier(applied[s]) > 0
                                 ? "+" + modifier(applied[s])
                                 : modifier(applied[s])}

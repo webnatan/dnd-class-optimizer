@@ -1,6 +1,37 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Theme palette (RGB triplets, used through tailwind.config.cjs).
+   Dark matches the landing page; light is its parchment counterpart. */
+:root {
+  --page: 243 236 223;       /* #F3ECDF parchment */
+  --surface: 251 247 239;    /* #FBF7EF */
+  --panel: 246 239 226;      /* #F6EFE2 */
+  --field: 255 253 248;      /* #FFFDF8 */
+  --line: 222 208 182;       /* #DED0B6 */
+  --ink: 42 33 48;           /* #2A2130 */
+  --ink-strong: 28 20 35;    /* #1C1423 */
+  --muted: 110 98 88;        /* #6E6258 */
+  --accent: 138 104 52;      /* #8A6834 deep gold, readable on parchment */
+  --accent-ink: 255 250 240;
+  color-scheme: light;
+}
+
+.dark {
+  --page: 15 12 18;          /* #0F0C12 */
+  --surface: 22 17 28;       /* #16111C */
+  --panel: 28 20 35;         /* #1C1423 */
+  --field: 37 28 46;         /* #251C2E */
+  --line: 58 46 66;          /* #3A2E42 */
+  --ink: 233 223 206;        /* #E9DFCE */
+  --ink-strong: 247 241 232; /* #F7F1E8 */
+  --muted: 207 198 181;      /* #CFC6B5 */
+  --accent: 212 180 131;     /* #D4B483 antique gold */
+  --accent-ink: 28 20 35;
+  color-scheme: dark;
+}
+
 html,
 body,
 #root {
@@ -9,4 +40,19 @@ body,
 body {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     Roboto, "Helvetica Neue", Arial;
+}
+
+/* Candlelit page background, same layers as the landing page. */
+.app-bg {
+  background:
+    radial-gradient(1200px 600px at 15% 20%, rgba(212, 180, 131, 0.18), transparent 60%),
+    radial-gradient(900px 500px at 80% 10%, rgba(136, 161, 103, 0.10), transparent 55%),
+    rgb(var(--page));
+}
+.dark .app-bg {
+  background:
+    radial-gradient(1200px 600px at 15% 20%, rgba(212, 180, 131, 0.08), transparent 60%),
+    radial-gradient(900px 500px at 80% 10%, rgba(136, 161, 103, 0.06), transparent 55%),
+    radial-gradient(1200px 700px at 50% 90%, rgba(255, 210, 150, 0.05), transparent 60%),
+    linear-gradient(180deg, #1c1423 0%, #0d0a0f 100%);
 }

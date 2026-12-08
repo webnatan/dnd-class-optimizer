@@ -5,10 +5,8 @@ import {
   STAT_KEYS,
 } from '../utils/ability_rules.js';
 
-const ACTION_BTN =
-  'px-3 py-1 border rounded bg-slate-700 text-white hover:bg-slate-600 transition';
 const STEP_BTN =
-  'w-7 h-7 border rounded bg-slate-700 text-white hover:bg-slate-600 transition disabled:opacity-30 disabled:cursor-not-allowed';
+  'w-7 h-7 rounded-lg border border-line bg-field text-ink hover:border-accent/70 hover:bg-accent/10 transition disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:border-line disabled:hover:bg-field';
 
 const STAT_LABELS = {
   STR: 'Strength',
@@ -31,6 +29,8 @@ export default function AbilitySelector({
   setRolls,
   selectedClass,
   classPriority = [],
+  chipCls,
+  actionBtn,
 }) {
   // Show the selected class's most important abilities first.
   const orderedKeys = useMemo(() => {
@@ -87,12 +87,8 @@ export default function AbilitySelector({
           <button
             key={opt.key}
             onClick={() => onSelectMode(opt.key)}
-            className={
-              'px-3 py-1 rounded-full border transition ' +
-              (mode === opt.key
-                ? 'bg-slate-800 text-white font-bold border-slate-800'
-                : 'bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-600')
-            }
+            aria-pressed={mode === opt.key}
+            className={chipCls(mode === opt.key)}
           >
             {opt.label}
           </button>
@@ -104,17 +100,18 @@ export default function AbilitySelector({
         <div className="mt-2">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
-              <button onClick={clearPointBuy} className={ACTION_BTN}>
+              <button onClick={clearPointBuy} className={actionBtn}>
                 Clear
               </button>
               {selectedClass && (
-                <button onClick={applySuggestion} className={ACTION_BTN}>
+                <button onClick={applySuggestion} className={actionBtn}>
                   Suggest for {selectedClass}
                 </button>
               )}
             </div>
-            <div className="text-sm text-slate-700 dark:text-slate-200">
-              Points left: {pointsLeft} / {POINTBUY_LIMIT}
+            <div className="text-sm text-muted">
+              Points left:{" "}
+              <span className="font-semibold text-accent">{pointsLeft}</span> / {POINTBUY_LIMIT}
             </div>
           </div>
 
@@ -124,7 +121,7 @@ export default function AbilitySelector({
               return (
                 <div
                   key={stat}
-                  className="relative flex items-center justify-between border p-2 rounded dark:border-slate-600"
+                  className="relative flex items-center justify-between p-2 rounded-lg border border-line bg-field"
                 >
                   <span className="text-sm font-medium">{STAT_LABELS[stat]}</span>
                   <div className="flex items-center gap-1">
@@ -136,7 +133,7 @@ export default function AbilitySelector({
                     >
                       −
                     </button>
-                    <span className="w-8 text-center font-mono">{scores[i]}</span>
+                    <span className="w-8 text-center font-mono text-ink-strong">{scores[i]}</span>
                     <button
                       className={STEP_BTN}
                       onClick={() => step(i, 1)}
