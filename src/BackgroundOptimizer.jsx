@@ -5,9 +5,13 @@ import { BACKGROUNDS } from "./data_backgrounds.js";
 import { CLASS_DATA, classPriority } from "./data_classes.js";
 import { STAT_KEYS, getStandardArray } from "./utils/ability_rules.js";
 
+/* 2024 rules: no ability score can start above 20, and a background's
+   increases can't raise a score past it. */
+const SCORE_CAP = 20;
+
 /* Valid range for a single base ability score entered by hand. */
 const MIN_SCORE = 1;
-const MAX_SCORE = 30;
+const MAX_SCORE = SCORE_CAP;
 
 /* Labels */
 const STAT_LABELS = {
@@ -112,14 +116,15 @@ export default function BackgroundOptimizer() {
   const applyBackgroundToAssign = (assignment) => {
     const out = { ...assignment };
     if (!background) return out;
+    const raise = (s, n) => {
+      if (s) out[s] = Math.min(SCORE_CAP, (out[s] || 0) + n);
+    };
     if (bgMode === "+2/+1") {
       const [a, b] = choices;
-      if (a) out[a] = (out[a] || 0) + 2;
-      if (b) out[b] = (out[b] || 0) + 1;
+      raise(a, 2);
+      raise(b, 1);
     } else {
-      choices.slice(0, 3).forEach((s) => {
-        if (s) out[s] = (out[s] || 0) + 1;
-      });
+      choices.slice(0, 3).forEach((s) => raise(s, 1));
     }
     return out;
   };

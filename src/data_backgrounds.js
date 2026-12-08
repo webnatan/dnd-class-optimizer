@@ -84,8 +84,8 @@ export const BACKGROUNDS = {
       "WIS"
     ],
     "skills": [
-      "History",
-      "Persuasion"
+      "Athletics",
+      "Perception"
     ],
     "feat": "Alert",
     "description": "Trained watch or militia."
@@ -97,11 +97,11 @@ export const BACKGROUNDS = {
       "WIS"
     ],
     "skills": [
-      "Arcana",
-      "History"
+      "Stealth",
+      "Survival"
     ],
     "feat": "Magic Initiate (Druid)",
-    "description": "Tracker and lore-keeper."
+    "description": "Tracker and wilderness scout."
   },
   "Hermit": {
     "abilities": [
