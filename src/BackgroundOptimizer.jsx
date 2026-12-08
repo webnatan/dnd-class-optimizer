@@ -17,6 +17,9 @@ import { STAT_KEYS, getStandardArray } from "./utils/ability_rules.js";
    increases can't raise a score past it. */
 const SCORE_CAP = 20;
 
+/* Option in the Background list that allows any ability for the bonuses. */
+const CUSTOM_BACKGROUND = "Custom";
+
 /* Valid range for a single base ability score entered by hand. */
 const MIN_SCORE = 1;
 const MAX_SCORE = SCORE_CAP;
@@ -108,22 +111,40 @@ export default function BackgroundOptimizer() {
     else if (next === "pointbuy") setRolls([8, 8, 8, 8, 8, 8]);
   };
 
-  const allowed = background
-    ? BACKGROUNDS[background]?.abilities || STAT_KEYS
-    : STAT_KEYS;
+  const allowed =
+    background && background !== CUSTOM_BACKGROUND
+      ? BACKGROUNDS[background]?.abilities || STAT_KEYS
+      : STAT_KEYS;
+
+  // `choices` holds one slot per bonus: in +2/+1 mode slot 0 is the +2 and
+  // slot 1 the +1. Removing a pick empties its slot (null) instead of
+  // shifting the others, so the remaining pick keeps its bonus.
+  const slotCount = bgMode === "+2/+1" ? 2 : 3;
+  const slotBonus = (i) => (bgMode === "+2/+1" ? (i === 0 ? 2 : 1) : 1);
+  const bonusFor = (s) => {
+    const i = choices.indexOf(s);
+    return i < 0 ? 0 : slotBonus(i);
+  };
+  const openSlot = (() => {
+    for (let i = 0; i < slotCount; i++) if (!choices[i]) return i;
+    return -1;
+  })();
 
   const toggleChoice = (s) => {
     setChoices((prev) => {
-      const next = [...prev];
+      const next = Array.from({ length: slotCount }, (_, i) => prev[i] || null);
       const idx = next.indexOf(s);
-      if (idx >= 0) next.splice(idx, 1);
-      else {
-        const limit = bgMode === "+2/+1" ? 2 : 3;
-        if (next.length < limit && allowed.includes(s)) next.push(s);
+      if (idx >= 0) {
+        next[idx] = null;
+      } else if (allowed.includes(s)) {
+        const free = next.indexOf(null);
+        if (free >= 0) next[free] = s;
       }
       return next;
     });
   };
+
+  const swapBonuses = () => setChoices((prev) => [prev[1] || null, prev[0] || null]);
 
   const applyBackgroundToAssign = (assignment) => {
     const out = { ...assignment };
@@ -489,6 +510,9 @@ export default function BackgroundOptimizer() {
                       {k}
                     </option>
                   ))}
+                  <option value={CUSTOM_BACKGROUND}>
+                    Custom (any abilities)
+                  </option>
                 </select>
 
                 <div className="mt-2">
@@ -520,22 +544,55 @@ export default function BackgroundOptimizer() {
                     </div>
 
                     <div className="mt-2 flex gap-2 flex-wrap">
-                      {allowed.map((s) => (
-                        <button
-                          key={s}
-                          onClick={() => toggleChoice(s)}
-                          aria-pressed={choices.includes(s)}
-                          className={chipCls(choices.includes(s))}
-                        >
-                          {STAT_LABELS[s]}
-                        </button>
-                      ))}
+                      {allowed.map((s) => {
+                        const bonus = bonusFor(s);
+                        return (
+                          <button
+                            key={s}
+                            onClick={() => toggleChoice(s)}
+                            aria-pressed={bonus > 0}
+                            aria-label={
+                              bonus > 0
+                                ? `${STAT_LABELS[s]}, +${bonus}`
+                                : STAT_LABELS[s]
+                            }
+                            className={`inline-flex items-center gap-1.5 ${chipCls(
+                              bonus > 0
+                            )}`}
+                          >
+                            {STAT_LABELS[s]}
+                            {bonus > 0 && (
+                              <span className="rounded-full bg-accent px-1.5 text-xs font-semibold text-accent-ink">
+                                +{bonus}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
                     </div>
 
-                    <div className="mt-2 text-xs text-muted">
-                      Selected:{" "}
-                      {choices.map((c) => STAT_LABELS[c]).join(", ") || "—"}
+                    <div className="mt-2 text-xs text-muted" aria-live="polite">
+                      {openSlot >= 0 ? (
+                        <>
+                          Next pick gets{" "}
+                          <span className="font-semibold text-accent">
+                            +{slotBonus(openSlot)}
+                          </span>
+                          .
+                        </>
+                      ) : (
+                        "All bonuses assigned. Click an ability to remove it."
+                      )}
                     </div>
+
+                    {bgMode === "+2/+1" && choices.some(Boolean) && (
+                      <button
+                        onClick={swapBonuses}
+                        className={`mt-2 text-sm ${actionBtn}`}
+                      >
+                        Swap +2 and +1
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -621,6 +678,13 @@ export default function BackgroundOptimizer() {
                             <div className="text-xl font-semibold font-mono text-ink">
                               {applied[s]}
                             </div>
+                            {applied[s] > r.assign[s] && (
+                              <div className="text-[11px] text-muted">
+                                {r.assign[s]} + {applied[s] - r.assign[s]} background
+                                {applied[s] - r.assign[s] < bonusFor(s) &&
+                                  " (max 20)"}
+                              </div>
+                            )}
                             <div className="text-3xl font-semibold tabular-nums text-accent">
                               {modifier(applied[s]) > 0
                                 ? "+" + modifier(applied[s])
