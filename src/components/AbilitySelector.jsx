@@ -1,8 +1,14 @@
-import React, { useState, useEffect , useMemo} from 'react';
-import { getStandardArray, computePointBuyCost, STAT_KEYS } from '../utils/ability_rules.js';
+import React, { useMemo } from 'react';
+import {
+  computePointBuyCost,
+  suggestPointBuyForClass,
+  STAT_KEYS,
+} from '../utils/ability_rules.js';
 
 const ACTION_BTN =
   'px-3 py-1 border rounded bg-slate-700 text-white hover:bg-slate-600 transition';
+const STEP_BTN =
+  'w-7 h-7 border rounded bg-slate-700 text-white hover:bg-slate-600 transition disabled:opacity-30 disabled:cursor-not-allowed';
 
 const STAT_LABELS = {
   STR: 'Strength',
@@ -13,86 +19,57 @@ const STAT_LABELS = {
   CHA: 'Charisma',
 };
 
+const KEY_INDEX = { STR: 0, DEX: 1, CON: 2, INT: 3, WIS: 4, CHA: 5 };
+const POINTBUY_LIMIT = 27;
+const POINTBUY_MIN = 8;
+const POINTBUY_MAX = 15;
+
 export default function AbilitySelector({
   mode,
-  setMode,
+  onSelectMode,
   rolls,
   setRolls,
   selectedClass,
-  setIsAutoFilled,
-  isAutoFilled,
+  classPriority = [],
 }) {
-  // Local ordering helpers (inside component to access selectedClass)
-  const KEY_INDEX = { STR:0, DEX:1, CON:2, INT:3, WIS:4, CHA:5 };
+  // Show the selected class's most important abilities first.
   const orderedKeys = useMemo(() => {
-    const prio = Array.isArray(selectedClass?.priority) ? selectedClass.priority : [];
-    const rest = STAT_KEYS.filter(k => !prio.includes(k));
-    return [...prio, ...rest];
-  }, [selectedClass]);
+    const prio = classPriority.slice(0, 3);
+    return [...prio, ...STAT_KEYS.filter((k) => !prio.includes(k))];
+  }, [classPriority.join(',')]);
 
-  const POINTBUY_LIMIT = 27;
-  const [pointsLeft, setPointsLeft] = useState(POINTBUY_LIMIT);
+  const scores = useMemo(
+    () =>
+      Array.isArray(rolls) && rolls.length === 6
+        ? rolls.map((v) => {
+            const n = Number(v);
+            return Number.isInteger(n) ? n : POINTBUY_MIN;
+          })
+        : new Array(6).fill(POINTBUY_MIN),
+    [rolls]
+  );
+  const pointsLeft = POINTBUY_LIMIT - computePointBuyCost(scores);
 
-  const safeRolls = (Array.isArray(rolls) && rolls.length === 6) ? rolls : [8,8,8,8,8,8];
+  // Returns the new scores if the change is legal (in range and within budget), else null.
+  const tryStep = (index, delta) => {
+    const next = [...scores];
+    next[index] += delta;
+    if (next[index] < POINTBUY_MIN || next[index] > POINTBUY_MAX) return null;
+    if (computePointBuyCost(next) > POINTBUY_LIMIT) return null;
+    return next;
+  };
 
-  useEffect(() => {
-    if (mode === 'standard') {
-      setRolls(getStandardArray());
-      setIsAutoFilled?.([true, true, true, true, true, true]);
-    } else if (mode === 'pointbuy') {
-      // Always start at 8s; DO NOT change on class switch
-      setRolls([8, 8, 8, 8, 8, 8]);
-      setIsAutoFilled?.([true, true, true, true, true, true]);
-    } else if (mode === 'auto') {
-      setIsAutoFilled?.([true, true, true, true, true, true]);
-    } else if (mode === 'manual') {
-      setIsAutoFilled?.([false, false, false, false, false, false]);
-    }
-  }, [mode]);
-
-  useEffect(() => {
-    if (mode === 'pointbuy') {
-      try {
-        const cost = computePointBuyCost(safeRolls.map(Number));
-        setPointsLeft(POINTBUY_LIMIT - cost);
-      } catch {}
-    }
-  }, [rolls, mode]);
-
-  const updateScore = (index, newScore) => {
-    const val = Number(newScore);
-    if (Number.isNaN(val)) return;
-    if (val < 8 || val > 15) return;
-    const base = (Array.isArray(rolls) && rolls.length === 6) ? rolls : [8,8,8,8,8,8];
-    const newRolls = [...base];
-    newRolls[index] = val;
-    setRolls(newRolls);
-
-    if (setIsAutoFilled) {
-      const flags = Array.isArray(isAutoFilled) ? [...isAutoFilled] : new Array(6).fill(false);
-      flags[index] = false;
-      setIsAutoFilled(flags);
-    }
+  const step = (index, delta) => {
+    const next = tryStep(index, delta);
+    if (next) setRolls(next);
   };
 
   const applySuggestion = () => {
-    const suggestion = suggestPointBuyForClass(selectedClass);
-    if (!Array.isArray(suggestion) || suggestion.length !== 6) return;
-    const newRolls = rolls.map((v, i) =>
-      (isAutoFilled && isAutoFilled[i]) || v === 8 ? suggestion[i] : v
-    );
-    setRolls(newRolls);
-    setIsAutoFilled?.(
-      newRolls.map((v, i) =>
-        (isAutoFilled && isAutoFilled[i]) || v === suggestion[i]
-      )
-    );
+    setRolls(suggestPointBuyForClass(classPriority));
   };
 
   const clearPointBuy = () => {
-    const baseline = [8, 8, 8, 8, 8, 8];
-    setRolls(baseline);
-    setIsAutoFilled?.(baseline.map(() => true));
+    setRolls(new Array(6).fill(POINTBUY_MIN));
   };
 
   const buttons = [
@@ -109,7 +86,7 @@ export default function AbilitySelector({
         {buttons.map((opt) => (
           <button
             key={opt.key}
-            onClick={() => setMode(opt.key)}
+            onClick={() => onSelectMode(opt.key)}
             className={
               'px-3 py-1 rounded-full border transition ' +
               (mode === opt.key
@@ -130,36 +107,48 @@ export default function AbilitySelector({
               <button onClick={clearPointBuy} className={ACTION_BTN}>
                 Clear
               </button>
+              {selectedClass && (
+                <button onClick={applySuggestion} className={ACTION_BTN}>
+                  Suggest for {selectedClass}
+                </button>
+              )}
             </div>
-            <div
-              className={
-                'text-sm ' +
-                (pointsLeft < 0
-                  ? 'text-red-500'
-                  : 'text-slate-700 dark:text-slate-200')
-              }
-            >
+            <div className="text-sm text-slate-700 dark:text-slate-200">
               Points left: {pointsLeft} / {POINTBUY_LIMIT}
             </div>
           </div>
 
-          {/* Restored Patch 0.81 design with extra spacing (mt-3) and full stat names */}
           <div className="grid grid-cols-2 gap-2 mt-3">
-            {orderedKeys.map((stat) => (
-              <div key={stat} className="relative flex items-center justify-between border p-2 rounded dark:border-slate-600">
-                <div className="flex items-center gap-2">
+            {orderedKeys.map((stat) => {
+              const i = KEY_INDEX[stat];
+              return (
+                <div
+                  key={stat}
+                  className="relative flex items-center justify-between border p-2 rounded dark:border-slate-600"
+                >
                   <span className="text-sm font-medium">{STAT_LABELS[stat]}</span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      className={STEP_BTN}
+                      onClick={() => step(i, -1)}
+                      disabled={!tryStep(i, -1)}
+                      aria-label={`Decrease ${STAT_LABELS[stat]}`}
+                    >
+                      −
+                    </button>
+                    <span className="w-8 text-center font-mono">{scores[i]}</span>
+                    <button
+                      className={STEP_BTN}
+                      onClick={() => step(i, 1)}
+                      disabled={!tryStep(i, 1)}
+                      aria-label={`Increase ${STAT_LABELS[stat]}`}
+                    >
+                      +
+                    </button>
+                  </div>
                 </div>
-                <input
-                  type="number"
-                  value={safeRolls[KEY_INDEX[stat]]}
-                  onChange={(e) => updateScore(KEY_INDEX[stat], e.target.value)}
-                  className="w-16 text-center border rounded dark:border-slate-500 dark:bg-slate-700"
-                  min={8}
-                  max={15}
-                />
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

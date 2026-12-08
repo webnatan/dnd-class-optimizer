@@ -14,4 +14,9 @@ To run:
 2. npm run dev
    Open the URL provided by Vite (usually http://localhost:5173)
 
+To deploy:
+
+1. npm run build — writes the site to `docs/` (old bundles are removed, and `404.html` is added so deep links work)
+2. Commit and push `docs/` to `main`; GitHub Pages serves `main:/docs`
+
 This is a React + Vite + Tailwind Project

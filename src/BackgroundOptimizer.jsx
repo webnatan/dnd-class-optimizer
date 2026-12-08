@@ -1,7 +1,12 @@
 import React, { useState, useEffect, useMemo } from "react";
 import AbilitySelector from "./components/AbilitySelector.jsx";
 import { BACKGROUNDS } from "./data_backgrounds.js";
+import { CLASS_DATA, classPriority } from "./data_classes.js";
 import { STAT_KEYS, getStandardArray } from "./utils/ability_rules.js";
+
+/* Valid range for a single base ability score entered by hand. */
+const MIN_SCORE = 1;
+const MAX_SCORE = 30;
 
 /* Labels */
 const STAT_LABELS = {
@@ -12,52 +17,6 @@ const STAT_LABELS = {
   WIS: "Wisdom",
   CHA: "Charisma",
 };
-
-/* Class weights */
-const CLASS_DATA = [
-  {
-    name: "Barbarian",
-    weights: { STR: 5, DEX: 2, CON: 4, INT: 0, WIS: 1, CHA: 0 },
-  },
-  {
-    name: "Fighter",
-    weights: { STR: 4, DEX: 3, CON: 4, INT: 1, WIS: 1, CHA: 0 },
-  },
-  {
-    name: "Paladin",
-    weights: { STR: 4, DEX: 0, CON: 3, INT: 0, WIS: 1, CHA: 5 },
-  },
-  {
-    name: "Ranger",
-    weights: { STR: 2, DEX: 5, CON: 3, INT: 1, WIS: 4, CHA: 0 },
-  },
-  {
-    name: "Rogue",
-    weights: { STR: 0, DEX: 6, CON: 2, INT: 2, WIS: 1, CHA: 1 },
-  },
-  { name: "Monk", weights: { STR: 1, DEX: 5, CON: 3, INT: 1, WIS: 4, CHA: 0 } },
-  {
-    name: "Wizard",
-    weights: { STR: 0, DEX: 2, CON: 3, INT: 6, WIS: 1, CHA: 0 },
-  },
-  {
-    name: "Sorcerer",
-    weights: { STR: 0, DEX: 1, CON: 3, INT: 0, WIS: 0, CHA: 6 },
-  },
-  {
-    name: "Warlock",
-    weights: { STR: 0, DEX: 1, CON: 3, INT: 0, WIS: 0, CHA: 6 },
-  },
-  { name: "Bard", weights: { STR: 0, DEX: 2, CON: 2, INT: 1, WIS: 1, CHA: 5 } },
-  {
-    name: "Cleric",
-    weights: { STR: 1, DEX: 1, CON: 3, INT: 0, WIS: 5, CHA: 2 },
-  },
-  {
-    name: "Druid",
-    weights: { STR: 0, DEX: 2, CON: 3, INT: 1, WIS: 5, CHA: 1 },
-  },
-];
 
 /* Helpers */
 function roll4d6DropLowestDetailed() {
@@ -97,14 +56,6 @@ export default function BackgroundOptimizer() {
     null,
     null,
   ]);
-  const [isAutoFilled, setIsAutoFilled] = useState([
-    false,
-    false,
-    false,
-    false,
-    false,
-    false,
-  ]);
   const [background, setBackground] = useState(null);
   const [bgMode, setBgMode] = useState("+2/+1"); // or "+1/+1/+1"
   const [choices, setChoices] = useState([]);
@@ -127,20 +78,18 @@ export default function BackgroundOptimizer() {
     } catch {}
   }, [isDark, theme]);
 
-  // Initialize/reset behavior when switching modes
-  useEffect(() => {
-    if (mode === "manual") {
-      setRolls(["", "", "", "", "", ""]);
-      setBreakdowns([null, null, null, null, null, null]);
-      setIsAutoFilled([false, false, false, false, false, false]);
-    } else if (mode === "standard") {
-      setRolls(getStandardArray());
-      setIsAutoFilled([true, true, true, true, true, true]);
-    } else if (mode === "pointbuy") {
-      setRolls([8, 8, 8, 8, 8, 8]);
-      setIsAutoFilled([true, true, true, true, true, true]);
+  // Switching modes resets the scores. "auto" rolls a fresh set (see selectMode).
+  const selectMode = (next) => {
+    if (next === "auto") {
+      rerollAll();
+      return;
     }
-  }, [mode]);
+    setMode(next);
+    setBreakdowns([null, null, null, null, null, null]);
+    if (next === "manual") setRolls(["", "", "", "", "", ""]);
+    else if (next === "standard") setRolls(getStandardArray());
+    else if (next === "pointbuy") setRolls([8, 8, 8, 8, 8, 8]);
+  };
 
   const allowed = background
     ? BACKGROUNDS[background]?.abilities || STAT_KEYS
@@ -175,9 +124,16 @@ export default function BackgroundOptimizer() {
   };
 
   const compute = useMemo(() => {
+    if (rolls.some((r) => String(r).trim() === "")) {
+      return { error: "Enter all six scores or use Auto Roll to compute." };
+    }
     const nums = rolls.map(Number);
-    if (nums.some((n) => isNaN(n))) {
-      return { error: "Enter six numeric rolls or switch to a valid mode." };
+    if (
+      nums.some((n) => !Number.isInteger(n) || n < MIN_SCORE || n > MAX_SCORE)
+    ) {
+      return {
+        error: `Each score must be a whole number from ${MIN_SCORE} to ${MAX_SCORE}.`,
+      };
     }
 
     const perms = permutations(nums);
@@ -189,7 +145,7 @@ export default function BackgroundOptimizer() {
         const withBg = applyBackgroundToAssign(assign);
         let sc = 0;
         for (const s of STAT_KEYS) {
-          sc += (withBg[s] || assign[s] || 0) * (cls.weights[s] || 0);
+          sc += withBg[s] * (cls.weights[s] || 0);
         }
         if (sc > best.score) best = { score: sc, assign: assign };
       }
@@ -201,12 +157,14 @@ export default function BackgroundOptimizer() {
   }, [rolls, background, bgMode, choices]);
 
   const updateRoll = (i, val) => {
+    // Keep the raw text; compute() validates it. Typing over a rolled value
+    // discards its dice breakdown.
     const copy = [...rolls];
-    copy[i] = val === "" ? "" : Number(val);
+    copy[i] = val;
     setRolls(copy);
-    setIsAutoFilled((prev) => {
+    setBreakdowns((prev) => {
       const out = [...prev];
-      out[i] = false;
+      out[i] = null;
       return out;
     });
   };
@@ -219,11 +177,6 @@ export default function BackgroundOptimizer() {
     b[i] = d;
     setRolls(r);
     setBreakdowns(b);
-    setIsAutoFilled((prev) => {
-      const copy = [...prev];
-      copy[i] = true;
-      return copy;
-    });
   };
 
   const rerollAll = () => {
@@ -236,7 +189,6 @@ export default function BackgroundOptimizer() {
     }
     setRolls(totals);
     setBreakdowns(b);
-    setIsAutoFilled([true, true, true, true, true, true]);
     setMode("auto");
   };
 
@@ -315,12 +267,11 @@ export default function BackgroundOptimizer() {
           >
             <AbilitySelector
               mode={mode}
-              setMode={setMode}
+              onSelectMode={selectMode}
               rolls={rolls}
               setRolls={setRolls}
               selectedClass={selectedClass}
-              isAutoFilled={isAutoFilled}
-              setIsAutoFilled={setIsAutoFilled}
+              classPriority={classPriority(selectedClass)}
             />
 
             {/* Auto Roll / Clear row (hidden if pointbuy) */}
@@ -336,14 +287,7 @@ export default function BackgroundOptimizer() {
                         onClick={() => {
                           setRolls(["", "", "", "", "", ""]);
                           setBreakdowns([null, null, null, null, null, null]);
-                          setIsAutoFilled([
-                            false,
-                            false,
-                            false,
-                            false,
-                            false,
-                            false,
-                          ]);
+                          setMode("manual");
                         }}
                         className={actionBtn}
                       >
@@ -387,7 +331,7 @@ export default function BackgroundOptimizer() {
                       )}
 
                       {/* Tooltip breakdown when available and in auto mode */}
-                      {mode === "auto" && breakdowns[i] && hoverIndex === i && (
+                      {breakdowns[i] && hoverIndex === i && (
                         <div className="absolute z-20 -top-14 left-0 w-max p-2 bg-slate-700 text-slate-200 border rounded shadow">
                           <div className="text-xs font-medium">
                             Roll breakdown
@@ -515,7 +459,7 @@ export default function BackgroundOptimizer() {
                     isDark ? "text-slate-400" : "text-slate-500"
                   }`}
                 >
-                  Enter rolls or use Auto Roll to compute.
+                  {compute.error}
                 </div>
               )}
               {compute.results &&
@@ -555,6 +499,16 @@ export default function BackgroundOptimizer() {
                   }`}
                 >
                   Click a class to view its optimized assignment.
+                </div>
+              )}
+
+              {selectedClass && !compute.results && (
+                <div
+                  className={`text-sm ${
+                    isDark ? "text-slate-400" : "text-slate-500"
+                  }`}
+                >
+                  {selectedClass}: complete the scores to see its assignment.
                 </div>
               )}
 
