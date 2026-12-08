@@ -237,72 +237,90 @@ export default function BackgroundOptimizer() {
         : "border-line bg-field text-ink hover:border-accent/60"
     }`;
 
-  // Strength/Dexterity choice, shown under the selected class in the list.
-  const renderWeaponFocus = (className) => {
+  // Subclass and weapon focus, shown inside the selected class's card in the list.
+  const renderClassOptions = (className) => {
+    const cls = findClass(className);
+    if (!cls) return null;
     const chosen = subclasses[className] || "";
+    const sub = cls.subclasses.find((x) => x.name === chosen);
     const options = availableStyles(className, chosen);
-    if (options.length === 0) return null;
     const style = resolveStyle(className, chosen, styles[className]);
     return (
-      <div className="px-3 pb-3">
-        <div className="text-xs text-muted" id="weapon-focus">
-          Weapon focus
+      <div className="px-3 pb-3 space-y-3">
+        <div>
+          <label className="block text-xs text-muted" htmlFor="subclass">
+            Subclass (level 3)
+          </label>
+          <select
+            id="subclass"
+            value={chosen}
+            onChange={(e) =>
+              setSubclasses((prev) => ({ ...prev, [className]: e.target.value }))
+            }
+            className={`mt-1 w-full p-2 text-sm ${fieldCls}`}
+          >
+            <option value="">— None —</option>
+            {cls.subclasses.map((x) => (
+              <option key={x.name} value={x.name}>
+                {x.name}
+              </option>
+            ))}
+          </select>
+          {sub && (
+            <p className="mt-2 text-xs text-muted">
+              {sub.note || `Same ability priorities as the ${className}.`}
+            </p>
+          )}
         </div>
-        <div
-          className="mt-1 grid grid-cols-2 gap-2"
-          role="group"
-          aria-labelledby="weapon-focus"
-        >
-          {options.map((st) => (
-            <button
-              key={st}
-              onClick={() => setStyles((prev) => ({ ...prev, [className]: st }))}
-              aria-pressed={style === st}
-              className={`text-sm ${chipCls(style === st)}`}
+
+        {options.length > 0 && (
+          <div>
+            <div className="text-xs text-muted" id="weapon-focus">
+              Weapon focus
+            </div>
+            <div
+              className="mt-1 grid grid-cols-2 gap-2"
+              role="group"
+              aria-labelledby="weapon-focus"
             >
-              {st}
-            </button>
-          ))}
-        </div>
-        <p className="mt-2 text-xs text-muted">{STYLE_NOTES[style]}</p>
+              {options.map((st) => (
+                <button
+                  key={st}
+                  onClick={() =>
+                    setStyles((prev) => ({ ...prev, [className]: st }))
+                  }
+                  aria-pressed={style === st}
+                  className={`text-sm ${chipCls(style === st)}`}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-muted">{STYLE_NOTES[style]}</p>
+          </div>
+        )}
       </div>
     );
   };
 
-  // Selected class name plus its subclass dropdown and note.
+  // Details panel title: class, with the chosen subclass and focus as a subtitle.
   const renderClassHeader = () => {
     const cls = findClass(selectedClass);
     if (!cls) return null;
     const chosen = subclasses[cls.name] || "";
-    const sub = cls.subclasses.find((x) => x.name === chosen);
+    const style =
+      availableStyles(cls.name, chosen).length > 0
+        ? resolveStyle(cls.name, chosen, styles[cls.name])
+        : null;
+    const subtitle = [chosen, style && `${style} focus`]
+      .filter(Boolean)
+      .join(" · ");
     return (
       <div className="mb-3">
         <div className="font-display text-2xl font-semibold text-ink-strong">
           {cls.name}
         </div>
-        <label className="mt-2 block text-xs text-muted" htmlFor="subclass">
-          Subclass (level 3)
-        </label>
-        <select
-          id="subclass"
-          value={chosen}
-          onChange={(e) =>
-            setSubclasses((prev) => ({ ...prev, [cls.name]: e.target.value }))
-          }
-          className={`mt-1 w-full p-2 text-sm ${fieldCls}`}
-        >
-          <option value="">— None —</option>
-          {cls.subclasses.map((x) => (
-            <option key={x.name} value={x.name}>
-              {x.name}
-            </option>
-          ))}
-        </select>
-        {sub && (
-          <p className="mt-2 text-xs text-muted">
-            {sub.note || `Same ability priorities as the ${cls.name}.`}
-          </p>
-        )}
+        {subtitle && <div className="text-xs text-muted">{subtitle}</div>}
       </div>
     );
   };
@@ -552,7 +570,7 @@ export default function BackgroundOptimizer() {
                       >
                         {r.className}
                       </button>
-                      {active && renderWeaponFocus(r.className)}
+                      {active && renderClassOptions(r.className)}
                     </div>
                   );
                 })}
