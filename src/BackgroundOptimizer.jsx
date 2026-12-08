@@ -2,7 +2,15 @@ import React, { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import AbilitySelector from "./components/AbilitySelector.jsx";
 import { BACKGROUNDS } from "./data_backgrounds.js";
-import { CLASS_DATA, classPriority } from "./data_classes.js";
+import {
+  CLASS_DATA,
+  STYLE_NOTES,
+  availableStyles,
+  classPriority,
+  effectiveWeights,
+  findClass,
+  resolveStyle,
+} from "./data_classes.js";
 import { STAT_KEYS, getStandardArray } from "./utils/ability_rules.js";
 
 /* 2024 rules: no ability score can start above 20, and a background's
@@ -65,6 +73,10 @@ export default function BackgroundOptimizer() {
   const [bgMode, setBgMode] = useState("+2/+1"); // or "+1/+1/+1"
   const [choices, setChoices] = useState([]);
   const [selectedClass, setSelectedClass] = useState(null);
+  // Chosen subclass per class name; kept when switching between classes.
+  const [subclasses, setSubclasses] = useState({});
+  // Chosen weapon focus (Strength/Dexterity) per class name.
+  const [styles, setStyles] = useState({});
   const [theme, setTheme] = useState(() => {
     try {
       return localStorage.getItem("dnd_theme") || "dark";
@@ -144,6 +156,11 @@ export default function BackgroundOptimizer() {
 
     const perms = permutations(nums);
     const results = CLASS_DATA.map((cls) => {
+      const weights = effectiveWeights(
+        cls.name,
+        subclasses[cls.name],
+        styles[cls.name]
+      );
       let best = { score: -Infinity, assign: null };
       for (const p of perms) {
         const assign = {};
@@ -151,7 +168,7 @@ export default function BackgroundOptimizer() {
         const withBg = applyBackgroundToAssign(assign);
         let sc = 0;
         for (const s of STAT_KEYS) {
-          sc += withBg[s] * (cls.weights[s] || 0);
+          sc += withBg[s] * (weights[s] || 0);
         }
         if (sc > best.score) best = { score: sc, assign: assign };
       }
@@ -160,7 +177,7 @@ export default function BackgroundOptimizer() {
 
     results.sort((a, b) => a.className.localeCompare(b.className));
     return { results };
-  }, [rolls, background, bgMode, choices]);
+  }, [rolls, background, bgMode, choices, subclasses, styles]);
 
   const updateRoll = (i, val) => {
     // Keep the raw text; compute() validates it. Typing over a rolled value
@@ -220,6 +237,76 @@ export default function BackgroundOptimizer() {
         : "border-line bg-field text-ink hover:border-accent/60"
     }`;
 
+  // Strength/Dexterity choice, shown under the selected class in the list.
+  const renderWeaponFocus = (className) => {
+    const chosen = subclasses[className] || "";
+    const options = availableStyles(className, chosen);
+    if (options.length === 0) return null;
+    const style = resolveStyle(className, chosen, styles[className]);
+    return (
+      <div className="px-3 pb-3">
+        <div className="text-xs text-muted" id="weapon-focus">
+          Weapon focus
+        </div>
+        <div
+          className="mt-1 grid grid-cols-2 gap-2"
+          role="group"
+          aria-labelledby="weapon-focus"
+        >
+          {options.map((st) => (
+            <button
+              key={st}
+              onClick={() => setStyles((prev) => ({ ...prev, [className]: st }))}
+              aria-pressed={style === st}
+              className={`text-sm ${chipCls(style === st)}`}
+            >
+              {st}
+            </button>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-muted">{STYLE_NOTES[style]}</p>
+      </div>
+    );
+  };
+
+  // Selected class name plus its subclass dropdown and note.
+  const renderClassHeader = () => {
+    const cls = findClass(selectedClass);
+    if (!cls) return null;
+    const chosen = subclasses[cls.name] || "";
+    const sub = cls.subclasses.find((x) => x.name === chosen);
+    return (
+      <div className="mb-3">
+        <div className="font-display text-2xl font-semibold text-ink-strong">
+          {cls.name}
+        </div>
+        <label className="mt-2 block text-xs text-muted" htmlFor="subclass">
+          Subclass (level 3)
+        </label>
+        <select
+          id="subclass"
+          value={chosen}
+          onChange={(e) =>
+            setSubclasses((prev) => ({ ...prev, [cls.name]: e.target.value }))
+          }
+          className={`mt-1 w-full p-2 text-sm ${fieldCls}`}
+        >
+          <option value="">— None —</option>
+          {cls.subclasses.map((x) => (
+            <option key={x.name} value={x.name}>
+              {x.name}
+            </option>
+          ))}
+        </select>
+        {sub && (
+          <p className="mt-2 text-xs text-muted">
+            {sub.note || `Same ability priorities as the ${cls.name}.`}
+          </p>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="app-bg min-h-screen flex items-start justify-center p-4 sm:p-8 text-ink">
       <div className="w-full max-w-6xl p-6 rounded-2xl border border-line bg-surface/90 shadow-[0_0_0_1px_rgba(212,180,131,0.12)_inset] backdrop-blur-[1px]">
@@ -277,8 +364,12 @@ export default function BackgroundOptimizer() {
               onSelectMode={selectMode}
               rolls={rolls}
               setRolls={setRolls}
-              selectedClass={selectedClass}
-              classPriority={classPriority(selectedClass)}
+              selectedClass={subclasses[selectedClass] || selectedClass}
+              classPriority={classPriority(
+                selectedClass,
+                subclasses[selectedClass],
+                styles[selectedClass]
+              )}
               chipCls={chipCls}
               actionBtn={actionBtn}
             />
@@ -444,18 +535,25 @@ export default function BackgroundOptimizer() {
                 compute.results.map((r) => {
                   const active = selectedClass === r.className;
                   return (
-                    <button
+                    <div
                       key={r.className}
-                      onClick={() => setSelectedClass(r.className)}
-                      aria-pressed={active}
-                      className={`w-full text-left p-3 rounded-lg border transition font-medium ${
+                      className={`rounded-lg border transition ${
                         active
-                          ? "border-accent bg-accent/15 text-ink-strong"
-                          : "border-line bg-field text-ink hover:border-accent/60"
+                          ? "border-accent bg-accent/15"
+                          : "border-line bg-field hover:border-accent/60"
                       }`}
                     >
-                      {r.className}
-                    </button>
+                      <button
+                        onClick={() => setSelectedClass(r.className)}
+                        aria-pressed={active}
+                        className={`w-full text-left p-3 font-medium ${
+                          active ? "text-ink-strong" : "text-ink"
+                        }`}
+                      >
+                        {r.className}
+                      </button>
+                      {active && renderWeaponFocus(r.className)}
+                    </div>
                   );
                 })}
             </div>
@@ -474,9 +572,11 @@ export default function BackgroundOptimizer() {
                 </div>
               )}
 
+              {selectedClass && renderClassHeader()}
+
               {selectedClass && !compute.results && (
                 <div className="text-sm text-muted">
-                  {selectedClass}: complete the scores to see its assignment.
+                  Complete the scores to see its assignment.
                 </div>
               )}
 
@@ -490,9 +590,6 @@ export default function BackgroundOptimizer() {
                   const applied = applyBackgroundToAssign(r.assign);
                   return (
                     <div>
-                      <div className="mb-2 font-display text-2xl font-semibold text-ink-strong">
-                        {r.className}
-                      </div>
                       {/* Mobile: vertical; tablet: 6 across; desktop: vertical again */}
                       <div className="grid grid-cols-1 sm:grid-cols-6 md:grid-cols-1 gap-3">
                         {STAT_KEYS.map((s) => (

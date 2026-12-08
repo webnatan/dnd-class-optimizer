@@ -98,18 +98,18 @@ export default function AbilitySelector({
       {/* Point Buy Mode */}
       {mode === 'pointbuy' && (
         <div className="mt-2">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div className="flex flex-wrap items-center gap-2">
               <button onClick={clearPointBuy} className={actionBtn}>
                 Clear
               </button>
               {selectedClass && (
-                <button onClick={applySuggestion} className={actionBtn}>
+                <button onClick={applySuggestion} className={`${actionBtn} whitespace-nowrap`}>
                   Suggest for {selectedClass}
                 </button>
               )}
             </div>
-            <div className="text-sm text-muted">
+            <div className="text-sm text-muted whitespace-nowrap">
               Points left:{" "}
               <span className="font-semibold text-accent">{pointsLeft}</span> / {POINTBUY_LIMIT}
             </div>
