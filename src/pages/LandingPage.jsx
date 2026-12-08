@@ -6,6 +6,15 @@ import { Link } from "react-router-dom";
 // Tech: React + TailwindCSS + Framer Motion + React Router (Link)
 // Usage: place in src/pages/LandingPage.jsx and route it at "/".
 
+// Titles listed under Sathanius Heller's name after the lore quote.
+const SATHANIUS_TITLES = [
+  "Champion of the Summer Court",
+  "Advisor to the Fairy Monarch",
+  "Protector of the Fey Realm",
+  "Honorary Archivist of the Draconian Empire",
+  "Warrior of Light",
+];
+
 export default function LandingPage() {
   return (
     <div className="relative min-h-screen bg-[#0f0c12] text-[#F2E9D8] overflow-hidden">
@@ -151,7 +160,14 @@ export default function LandingPage() {
                 Come — let us turn these pages together. I will not lead, nor follow. We will simply walk. And in the quiet between breaths… you will recognize yourself.”
               </p>
             </blockquote>
-            <p className="mt-4 text-right text-[#D4B483] font-['Inter',system-ui,sans-serif]">— Sathanius, Archivist of the Verdant Veil</p>
+            <footer className="mt-6 text-right">
+              <p className="font-['Cormorant_Garamond',serif] text-xl text-[#D4B483]">— Sathanius Heller</p>
+              <ul className="mt-1 space-y-0.5 text-sm italic text-[#E9DFCE]/70 font-['Inter',system-ui,sans-serif]">
+                {SATHANIUS_TITLES.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+            </footer>
           </div>
         </section>
 
