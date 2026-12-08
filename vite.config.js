@@ -21,7 +21,7 @@ function spaFallback() {
 export default defineConfig({
   plugins: [react(), spaFallback()],
   // Match your hosting subpath (e.g., GitHub Pages repo name)
-  base: '/dnd2024-class-optimizer/',
+  base: '/dnd-class-optimizer/',
   build: {
     outDir: OUT_DIR,
     emptyOutDir: true, // drop stale hashed bundles from previous builds

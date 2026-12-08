@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 
-// Landing page for "Sathanius’ Class Optimizer"
+// Landing page for "D&D Class Optimizer"
 // Style: Arcane Library (warm candlelit ambience), left-aligned, mystical + modern
 // Tech: React + TailwindCSS + Framer Motion + React Router (Link)
 // Usage: place in src/pages/LandingPage.jsx and route it at "/".
@@ -47,7 +47,7 @@ export default function LandingPage() {
               transition={{ duration: 0.8, ease: "easeOut" }}
               className="font-[500] tracking-[0.01em] text-3xl sm:text-5xl leading-tight text-[#F7F1E8] font-['Cormorant_Garamond',serif]"
             >
-              Sathanius’ Class Optimizer
+              D&amp;D Class Optimizer
             </motion.h1>
 
             <motion.p
@@ -66,7 +66,7 @@ export default function LandingPage() {
               className="mt-8"
             >
               <Link
-                to="/dnd-class-optimizer"
+                to="/optimizer"
                 className="inline-flex items-center gap-2 rounded-2xl border border-[#D4B483]/40 bg-[#1C1423]/60 px-5 py-3 text-base sm:text-lg font-medium text-[#F2E9D8] shadow-[0_0_0_1px_rgba(212,180,131,0.15)_inset] hover:bg-[#1C1423]/80 hover:border-[#D4B483]/60 transition"
               >
                 Let us begin
@@ -101,8 +101,8 @@ export default function LandingPage() {
             />
 
             <Feature
-              title="Compatible with 2024 SRD"
-              body="Forged in respect of the ancient rules — free for seekers, safe for creators."
+              title="Built for D&D 2024 (5.5e)"
+              body="Follows the 2024 rules and SRD 5.2 — backgrounds, ability bonuses and all twelve classes. Free for seekers, safe for creators."
               Icon={SealIcon}
               align="right"
             />
@@ -160,7 +160,7 @@ export default function LandingPage() {
           <div className="mx-auto max-w-3xl px-6 sm:px-8 md:px-10 lg:px-12 py-16 text-center">
             <p className="font-['Cormorant_Garamond',serif] text-2xl sm:text-3xl text-[#F7F1E8]/95 mb-8">“I already know you're ready.”</p>
             <Link
-              to="/dnd-class-optimizer"
+              to="/optimizer"
               className="inline-flex items-center gap-2 rounded-2xl border border-[#D4B483]/40 bg-[#1C1423]/60 px-5 py-3 text-base sm:text-lg font-medium text-[#F2E9D8] shadow-[0_0_0_1px_rgba(212,180,131,0.15)_inset] hover:bg-[#1C1423]/80 hover:border-[#D4B483]/60 transition"
             >
               Let us begin <span aria-hidden>→</span>
@@ -172,7 +172,7 @@ export default function LandingPage() {
       {/* --- Footer (minimal) --- */}
       <footer className="relative z-10 border-t border-white/5 py-8 text-center text-sm text-[#CFC6B5]/70">
         <p>
-          © {new Date().getFullYear()} Sathanius’ Class Optimizer — Compatible with 2024 SRD rules. Not affiliated with Wizards of the Coast.
+          © {new Date().getFullYear()} D&amp;D Class Optimizer — Built for the D&amp;D 2024 rules (5.5e, SRD 5.2). Unofficial fan tool, not affiliated with Wizards of the Coast.
         </p>
       </footer>
     </div>

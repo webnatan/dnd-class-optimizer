@@ -219,7 +219,7 @@ export default function BackgroundOptimizer() {
         <div className="flex items-start justify-between">
           <div>
             <h1 className="text-2xl font-bold mb-2">
-              D&D 2024 — Classes Optimizer
+              D&amp;D Class Optimizer
             </h1>
             <p
               className={`text-sm mb-4 ${
@@ -227,7 +227,8 @@ export default function BackgroundOptimizer() {
               }`}
             >
               Use this tool to compare how your rolled stats and background
-              bonuses fit every class for early-game play.
+              bonuses fit every class for early-game play, using the D&amp;D 2024
+              rules (5.5e).
             </p>
           </div>
 
