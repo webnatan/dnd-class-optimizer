@@ -106,7 +106,7 @@ export default function LandingPage() {
 
             <Feature
               title="Built for D&D 2024 (5.5e)"
-              body="Follows the 2024 rules and SRD 5.2 — backgrounds, ability bonuses and all twelve classes. Free for seekers, safe for creators."
+              body="Follows the 2024 rules and SRD 5.2 — backgrounds, ability bonuses, all twelve classes and the Artificer. Free for seekers, safe for creators."
               Icon={SealIcon}
               align="right"
             />

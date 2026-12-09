@@ -1,6 +1,8 @@
 /* Per-class ability weights used by the optimizer. Higher = more important.
 
-   Subclasses are the 48 from the 2024 Player's Handbook (chosen at level 3).
+   Classes and subclasses come from the 2024 Player's Handbook unless they
+   have a `source` (other 2024-compatible books). Subclasses are chosen at
+   level 3.
    `weights` on a subclass overrides only the abilities it lists; the rest
    come from the class. Subclasses without `weights` keep the class priorities.
 
@@ -14,6 +16,26 @@ export const STYLE_NOTES = {
 };
 
 export const CLASS_DATA = [
+  {
+    // Intelligence caster in light/medium armor; CON and INT saves.
+    name: "Artificer",
+    source: "Eberron: Forge of the Artificer",
+    weights: { STR: 0, DEX: 3, CON: 3, INT: 6, WIS: 1, CHA: 0 },
+    subclasses: [
+      { name: "Alchemist" },
+      {
+        name: "Armorer",
+        weights: { DEX: 1, CON: 4 },
+        note: "Arcane Armor is heavy armor with no Strength requirement, and its weapons use Intelligence: Dexterity matters less, Constitution more.",
+      },
+      { name: "Artillerist" },
+      {
+        name: "Battle Smith",
+        note: "Magic weapon attacks use Intelligence instead of Strength or Dexterity, so the Artificer priorities still apply.",
+      },
+      { name: "Cartographer" },
+    ],
+  },
   {
     name: "Barbarian",
     weights: { STR: 5, DEX: 2, CON: 4, INT: 0, WIS: 1, CHA: 0 },

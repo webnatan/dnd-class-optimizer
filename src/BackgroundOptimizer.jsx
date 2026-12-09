@@ -268,6 +268,9 @@ export default function BackgroundOptimizer() {
     const style = resolveStyle(className, chosen, styles[className]);
     return (
       <div className="px-3 pb-3 space-y-3">
+        {cls.source && (
+          <p className="-mt-2 text-xs italic text-muted">From {cls.source}</p>
+        )}
         <div>
           <label className="block text-xs text-muted" htmlFor="subclass">
             Subclass (level 3)
